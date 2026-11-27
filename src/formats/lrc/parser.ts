@@ -1,6 +1,6 @@
 import type { EnrichedLine, EnrichedLyric } from '@gondola-lyrics/model'
 import type { ParseResult } from '../result'
-import type { LrcContent } from './common'
+import type { LrcContent, LrcMetaTag } from './common'
 import type { WordPiece } from './utils'
 
 import {
@@ -23,8 +23,8 @@ import {
 import { attachAnnotations, parseTime } from '@root/utils'
 
 import { finalizeLyric } from '../result'
-import { FORMAT, readLrcContent } from './common'
-import { META_PATTERN, TAG_PATTERN, parseWordTime, splitWordTags } from './utils'
+import { FORMAT, META_FIELDS, readLrcContent, readLrcMetaTag } from './common'
+import { TAG_PATTERN, parseWordTime, splitWordTags } from './utils'
 
 interface TimedLine {
   text: string
@@ -33,10 +33,7 @@ interface TimedLine {
   row: number
 }
 
-export interface LrcMetaTag {
-  key: string
-  value: string
-}
+export type { LrcMetaTag } from './common'
 
 export interface LrcReadResult {
   lines: EnrichedLine[]
@@ -93,15 +90,6 @@ const readLineTiming = (tag: string): LrcLineTiming => {
   return { precision: clock ? 10 ** Math.max(0, 3 - (clock[1]?.length ?? 0)) : 1 }
 }
 
-const readMeta = (body: string): LrcMetaTag | null => {
-  const match = META_PATTERN.exec(body)
-  if (!match) {
-    return null
-  }
-
-  return { key: (match[1] ?? '').toLowerCase(), value: (match[2] ?? '').trim() }
-}
-
 /**
  * Stacked timestamps share the following text, as in `[00:10][00:20]twice`.
  * Metadata belongs only to the leading tag sequence; other brackets remain literal between timestamps.
@@ -142,7 +130,7 @@ const readTimedLines = (text: string, options: LrcReadOptions) => {
       if (!metadata) {
         continue
       }
-      const pair = line.slice(cursor, match.index).trim() ? null : readMeta(tag)
+      const pair = line.slice(cursor, match.index).trim() ? null : readLrcMetaTag(tag)
       if (!pair) {
         metadata = false
         continue
@@ -335,8 +323,8 @@ export const readLrcMetaTags = (tags: LrcMetaTag[]) => {
   const meta = makeMeta()
 
   for (const tag of tags) {
-    switch (tag.key) {
-      case 'length':
+    const field = META_FIELDS.get(tag.key)
+    switch (field) {
       case 'duration': {
         // Duration tags accept both clock notation and integer milliseconds.
         const duration = parseTime(tag.value) ?? (isBareNumber(tag.value) ? Number(tag.value) : Number.NaN)
@@ -350,23 +338,13 @@ export const readLrcMetaTags = (tags: LrcMetaTag[]) => {
       case 'offset':
         meta.offset = Math.trunc(Number(tag.value)) || 0
         break
-      case 'ti':
-      case 'title':
-        meta.titles.push(makeText({ text: tag.value }))
+      case 'titles':
+      case 'artists':
+      case 'albums':
+      case 'authors':
+        meta[field].push(makeText({ text: tag.value }))
         break
-      case 'ar':
-      case 'artist':
-        meta.artists.push(makeText({ text: tag.value }))
-        break
-      case 'al':
-      case 'album':
-        meta.albums.push(makeText({ text: tag.value }))
-        break
-      case 'by':
-      case 'author':
-        meta.authors.push(makeText({ text: tag.value }))
-        break
-      case 'isrc':
+      case 'isrcs':
         meta.isrcs.push(tag.value)
         break
       default:

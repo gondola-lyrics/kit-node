@@ -5,6 +5,7 @@ import type { KwrcParseInput } from './kwrc'
 import type { LrcGenerateOptions, LrcGenerateResult, LrcParseInput, LrcParseOptions } from './lrc'
 import type { QrcParseInput, QrcParseOptions } from './qrc'
 import type { ParseResult } from './result'
+import type { SplParseInput } from './spl'
 import type { TtmlGenerateOptions, TtmlGenerateResult, TtmlParseOptions } from './ttml'
 import type { YrcParseInput, YrcParseOptions } from './yrc'
 
@@ -12,11 +13,13 @@ import { detectKrc, parseKrc } from './krc'
 import { detectKwrc, parseKwrc } from './kwrc'
 import { detectLrc, generateLrc, parseLrc } from './lrc'
 import { detectQrc, parseQrc } from './qrc'
+import { detectSpl, parseSpl } from './spl'
 import { detectTtml, generateTtml, parseTtml } from './ttml'
 import { detectYrc, parseYrc } from './yrc'
 
 /**
  * Recognition reads only the original text; the annotation tracks never decide the format.
+ * Adjacent untimed translations select SPL before the shared LRC timestamp syntax.
  *
  * Unrecognized text returns `undefined`.
  */
@@ -35,6 +38,9 @@ export const detectFormat = (input: unknown): LyricFormat | undefined => {
   }
   if (detectKwrc(input)) {
     return 'kwrc'
+  }
+  if (detectSpl(input)) {
+    return 'spl'
   }
   if (detectLrc(input)) {
     return 'lrc'
@@ -61,6 +67,8 @@ export const parse = (input: unknown, options: LrcParseOptions & QrcParseOptions
       return parseLrc(input as string | LrcParseInput, options)
     case 'qrc':
       return parseQrc(input as string | QrcParseInput, options)
+    case 'spl':
+      return parseSpl(input as SplParseInput, options)
     case 'ttml':
       return parseTtml(input as string, options)
     case 'yrc':
@@ -113,5 +121,6 @@ export * from './krc'
 export * from './kwrc'
 export * from './lrc'
 export * from './qrc'
+export * from './spl'
 export * from './ttml'
 export * from './yrc'

@@ -562,13 +562,15 @@ const nonLyricCategoryOptions = computed(() => {
 
 // Formats without parse options have no settings panel to display.
 const available = computed(() => {
-  return props.scope === 'result' || (!!props.format && props.format !== 'krc' && props.format !== 'kwrc')
+  return props.scope === 'result' || (!!props.format && props.format !== 'krc' && props.format !== 'kwrc' && props.format !== 'spl')
 })
 const overrides = computed(() => {
   return getOptionOverrides(options.value)
 })
 const parseChanges = computed(() => {
-  return props.format && props.format !== 'krc' && props.format !== 'kwrc' ? Object.keys(overrides.value?.parse?.[props.format] ?? {}).length : 0
+  return props.format && props.format !== 'krc' && props.format !== 'kwrc' && props.format !== 'spl'
+    ? Object.keys(overrides.value?.parse?.[props.format] ?? {}).length
+    : 0
 })
 const transformChanges = computed(() => {
   return Object.values(overrides.value?.transforms ?? {}).reduce((count, group) => count + Object.keys(group).length, 0)

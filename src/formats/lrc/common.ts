@@ -1,9 +1,44 @@
+import { META_PATTERN } from './utils'
+
 export const FORMAT = 'lrc'
+
+type LrcMetaField = 'duration' | 'offset' | 'titles' | 'artists' | 'albums' | 'authors' | 'isrcs'
+
+export const META_FIELDS: ReadonlyMap<string, LrcMetaField> = new Map([
+  ['length', 'duration'],
+  ['duration', 'duration'],
+  ['offset', 'offset'],
+  ['ti', 'titles'],
+  ['title', 'titles'],
+  ['ar', 'artists'],
+  ['artist', 'artists'],
+  ['al', 'albums'],
+  ['album', 'albums'],
+  ['by', 'authors'],
+  ['author', 'authors'],
+  ['isrc', 'isrcs'],
+])
+
+export interface LrcMetaTag {
+  key: string
+  value: string
+}
 
 export interface LrcContent {
   original: string
   translations?: string
   romans?: string
+}
+
+/**
+ * Normalizes metadata keys and values before format-specific field selection.
+ */
+export const readLrcMetaTag = (body: string): LrcMetaTag | null => {
+  const match = META_PATTERN.exec(body)
+  if (!match) {
+    return null
+  }
+  return { key: match[1]!.toLowerCase(), value: match[2]!.trim() }
 }
 
 /**

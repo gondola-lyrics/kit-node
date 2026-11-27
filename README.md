@@ -15,6 +15,7 @@ Requires Node.js `>=22.12.0`. `@gondola-lyrics/model` is a peer dependency; inst
 | Format | Extensions                | Parse | Generate | Line timing | Word timing | Annotations | Metadata |
 | ------ | ------------------------- | ----- | -------- | ----------- | ----------- | ----------- | -------- |
 | LRC    | `.lrc`, `.elrc`, `.eslrc` | ✅    | ✅       | ✅          | ✅          | ✅          | ✅       |
+| SPL    | `.lrc`                    | ✅    | —        | ✅          | ✅          | ✅          | ✅       |
 | QRC    | `.qrc`                    | ✅    | —        | ✅          | ✅          | ✅          | ✅       |
 | KRC    | `.krc`                    | ✅    | —        | ✅          | ✅          | ✅          | ✅       |
 | KWRC   | `.lrc`, `.txt`            | ✅    | —        | ✅          | ✅          | ✅          | ✅       |

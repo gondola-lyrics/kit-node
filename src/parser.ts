@@ -7,6 +7,8 @@ export type {
   LrcParseOptions,
   QrcParseInput,
   QrcParseOptions,
+  SplParseInput,
+  SplParseOptions,
   TtmlProfile,
   TtmlParseInput,
   TtmlParseOptions,
@@ -14,7 +16,7 @@ export type {
   YrcParseOptions,
 } from './formats'
 
-export { detectFormat, parse, parseKrc, parseKwrc, parseLrc, parseQrc, parseTtml, parseYrc } from './formats'
+export { detectFormat, parse, parseKrc, parseKwrc, parseLrc, parseQrc, parseSpl, parseTtml, parseYrc } from './formats'
 
 export type {
   DeriveWordEmphasisOptions,

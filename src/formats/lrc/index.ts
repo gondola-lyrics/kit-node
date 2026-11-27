@@ -1,4 +1,5 @@
 export * from './detect'
 export * from './generator'
 export * from './parser'
+export * from './common'
 export * from './utils'

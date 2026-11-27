@@ -1,4 +1,3 @@
-import type { LyricFormat } from '@gondola-lyrics/kit'
 import type { PlaygroundForm, PlaygroundResult } from '../lib/playground'
 import type { MessageKey } from './useI18n'
 
@@ -18,6 +17,7 @@ import {
   parseKwrc,
   parseLrc,
   parseQrc,
+  parseSpl,
   parseTtml,
   parseYrc,
   removeNonLyricLines,
@@ -42,6 +42,7 @@ const readForm = (): PlaygroundForm => {
     mode: 'auto',
     autoContent: '',
     lrcContent: '',
+    splContent: '',
     qrcContent: '',
     yrcContent: '',
     krcContent: '',
@@ -60,7 +61,13 @@ const readForm = (): PlaygroundForm => {
     }
     const saved = raw as Record<string, unknown>
     const mode =
-      saved.mode === 'lrc' || saved.mode === 'qrc' || saved.mode === 'yrc' || saved.mode === 'krc' || saved.mode === 'kwrc' || saved.mode === 'ttml'
+      saved.mode === 'lrc' ||
+      saved.mode === 'spl' ||
+      saved.mode === 'qrc' ||
+      saved.mode === 'yrc' ||
+      saved.mode === 'krc' ||
+      saved.mode === 'kwrc' ||
+      saved.mode === 'ttml'
         ? saved.mode
         : 'auto'
     // An older entry stored one `content` field; it belongs to whichever mode was selected then.
@@ -69,6 +76,7 @@ const readForm = (): PlaygroundForm => {
       mode,
       autoContent: readText(saved, 'autoContent') || (mode === 'auto' ? legacy : ''),
       lrcContent: readText(saved, 'lrcContent') || (mode === 'lrc' ? legacy : ''),
+      splContent: readText(saved, 'splContent') || (mode === 'spl' ? legacy : ''),
       qrcContent: readText(saved, 'qrcContent') || (mode === 'qrc' ? legacy : ''),
       yrcContent: readText(saved, 'yrcContent') || (mode === 'yrc' ? legacy : ''),
       krcContent: readText(saved, 'krcContent') || (mode === 'krc' ? legacy : ''),
@@ -86,8 +94,9 @@ const readForm = (): PlaygroundForm => {
 }
 
 // Naming the detected format is the only way an explicit mode can explain an empty result.
-const FORMAT_HINT: Record<LyricFormat, MessageKey> = {
+const FORMAT_HINT: Record<NonNullable<ReturnType<typeof detectFormat>>, MessageKey> = {
   lrc: 'error.looksLikeLrc',
+  spl: 'error.looksLikeSpl',
   qrc: 'error.looksLikeQrc',
   yrc: 'error.looksLikeYrc',
   krc: 'error.looksLikeKrc',
@@ -207,7 +216,9 @@ export const useParser = () => {
                   ? parseKwrc(input.kwrcContent)
                   : input.mode === 'ttml'
                     ? parseTtml(input.ttmlContent, { language: input.options.parse.ttml.language.trim() || undefined })
-                    : parse(input.autoContent, { ...automaticOptions, language: input.options.parse.ttml.language.trim() || undefined })
+                    : input.mode === 'spl'
+                      ? parseSpl(input.splContent)
+                      : parse(input.autoContent, { ...automaticOptions, language: input.options.parse.ttml.language.trim() || undefined })
       if (!parsed) {
         result.value = null
         error.value = 'error.unrecognized'
