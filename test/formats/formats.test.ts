@@ -1,8 +1,18 @@
-import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { EnrichedLineType, EnrichedLyricStatus, getEnrichedLineContentText, validateEnrichedLyric } from '@gondola-lyrics/model'
+import {
+  EnrichedLineType,
+  EnrichedLyricStatus,
+  getEnrichedLineContentText,
+  makeEnrichedWordAnnotation,
+  makeEnrichedWordAnnotationRoman,
+  makeTextToken,
+  validateEnrichedLyric,
+} from '@gondola-lyrics/model'
 
+import { generateLrc, generateTtml } from '@root/generator'
 import { detectFormat, parse, parseKrc, parseKwrc, parseLrc, parseQrc, parseTtml, parseYrc } from '@root/parser'
+
+import assert from 'node:assert/strict'
 
 const samples = [
   {
@@ -125,4 +135,22 @@ test('QRC and KRC preserve corpus slots replaced with Unicode whitespace or a te
     assert.equal(lyric.lines[1]?.type, EnrichedLineType.NORMAL)
     assert.equal(getEnrichedLineContentText(lyric.lines[1]?.content), '\uFEFF' + second.text)
   }
+})
+
+test('LRC and TTML export match romanization schemes ignoring ASCII case only', () => {
+  const { lyric } = parseLrc('[00:01.000]<0,500>source')
+  const word = lyric.lines[0]?.content?.words[0]
+  assert.ok(word)
+  word.annotation = makeEnrichedWordAnnotation({
+    romans: [
+      makeEnrichedWordAnnotationRoman({ language: 'en', scheme: 'ROMAN-K', tokens: [makeTextToken({ text: 'first' })] }),
+      makeEnrichedWordAnnotationRoman({ language: 'en', scheme: 'ROMAN-\u212a', tokens: [makeTextToken({ text: 'second' })] }),
+    ],
+  })
+
+  assert.throws(() => generateLrc(lyric), /Multiple romanization schemes/)
+  const romanScheme = 'roman-\u212a'
+  assert.equal(generateLrc(lyric, { romanScheme, includeWordEnd: true }).romans, '[00:01.000]<00:01.000,500>second')
+  const ttml = generateTtml(lyric, { romanScheme })
+  assert.equal(parseTtml(ttml).lyric.lines[0]?.annotation?.romans[0]?.content?.text, 'second')
 })

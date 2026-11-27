@@ -93,7 +93,8 @@ parseLrc(generate(lyric, 'lrc')) // round-trips
 
 `generateLrc` is the same thing without the dispatch step.
 
-Romanizations match by language and scheme, ignoring case. If one language uses multiple schemes across the exported lines or TTML backgrounds, generation throws until `romanScheme` selects one:
+Romanizations match by language and scheme, ignoring ASCII case.
+If one language uses multiple schemes across the exported lines or TTML backgrounds, generation throws until `romanScheme` selects one:
 
 ```ts
 generate(lyric, 'lrc', { romanScheme: 'hepburn' })

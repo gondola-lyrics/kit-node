@@ -113,11 +113,10 @@ export const findScriptRunEnd = (text: string, start = 0): number => {
 }
 
 /**
- * Returns a language tag in the canonical form the model stores, which is lower case.
+ * Normalizes language tags and scheme identifiers using the model's ASCII case rules.
  *
- * This mirrors the model's own helper, which it does not export.
- * Comparing tags stays with the consumer, since BCP 47 matches by subtag prefix rather than by string equality.
+ * Empty values are treated as unset.
  */
 export const lowerTag = (tag: string | undefined): string | undefined => {
-  return tag ? tag.toLowerCase() : undefined
+  return tag ? tag.replace(/[A-Z]/g, (letter) => letter.toLowerCase()) : undefined
 }

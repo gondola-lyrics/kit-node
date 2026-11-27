@@ -31,7 +31,8 @@ export interface LrcGenerateOptions {
   /** Emit instrumental lines as a timestamp with no text; defaults to `true`. */
   includeInstrumental?: boolean
   /**
-   * Selects a romanization scheme without case; an empty string selects unspecified schemes.
+   * Selects a romanization scheme ignoring ASCII case.
+   * An empty string selects unspecified schemes.
    * Omitting this option keeps all schemes, throwing when one language has more than one across the exported lines.
    * A missing match omits romanization for that line, and LRC does not retain scheme labels.
    */

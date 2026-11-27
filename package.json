@@ -59,10 +59,10 @@
     "access": "public"
   },
   "peerDependencies": {
-    "@gondola-lyrics/model": "^2.0.0"
+    "@gondola-lyrics/model": "^2.0.1"
   },
   "devDependencies": {
-    "@gondola-lyrics/model": "2.0.0",
+    "@gondola-lyrics/model": "2.0.1",
     "@microsoft/api-extractor": "^7.59.0",
     "@types/node": "26.4.1",
     "prettier": "3.9.6",

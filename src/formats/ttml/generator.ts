@@ -46,7 +46,8 @@ export interface TtmlGenerateOptions {
    */
   includeMeta?: boolean
   /**
-   * Selects a romanization scheme without case; an empty string selects unspecified schemes.
+   * Selects a romanization scheme ignoring ASCII case.
+   * An empty string selects unspecified schemes.
    * Omitting this option keeps all schemes, throwing when one language has more than one across lines or backgrounds.
    * A missing match omits romanization for that source, and neither profile retains scheme labels.
    */

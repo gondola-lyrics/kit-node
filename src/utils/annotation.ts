@@ -127,7 +127,8 @@ const readText = (line: EnrichedLine) => {
 }
 
 /**
- * Matches the model's case-insensitive variant identity without reserving a separator in scheme names.
+ * Matches the model's ASCII case rules.
+ * Tuple encoding allows separators in scheme names.
  */
 export const getRomanVariantKey = (item: Pick<LineRomanView, 'language' | 'scheme'>): string => {
   return JSON.stringify([lowerTag(item.language) ?? null, lowerTag(item.scheme) ?? null])
@@ -159,11 +160,11 @@ export const getExportRomans = <Line extends Pick<EnrichedLine, 'content' | 'ann
 ): Map<Line, LineRomanView[]> => {
   const result = new Map<Line, LineRomanView[]>()
   const schemes = new Map<string, string>()
-  const wanted = scheme?.toLowerCase() ?? ''
+  const wanted = scheme === null ? null : lowerTag(scheme)
 
   for (const line of lines) {
     const views = getLineRomans(line).filter((item) => {
-      return scheme === null || (lowerTag(item.scheme) ?? '') === wanted
+      return wanted === null || lowerTag(item.scheme) === wanted
     })
     for (const item of views) {
       const language = lowerTag(item.language) ?? ''
