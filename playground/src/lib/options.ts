@@ -8,6 +8,7 @@ import type {
   InsertSpacesRule,
   LrcGenerateOptions,
   LrcParseOptions,
+  LyricifyParseOptions,
   QrcParseOptions,
   RemoveNonLyricLinesOptions,
   TtmlGenerateOptions,
@@ -22,6 +23,7 @@ const ALL_SPACE_RULES = Object.values(InsertSpacesRules) as InsertSpacesRule[]
 export interface PlaygroundOptions {
   parse: {
     lrc: Required<LrcParseOptions>
+    lyricify: Required<Omit<LyricifyParseOptions, 'profile'>> & { profile: 'auto' | NonNullable<LyricifyParseOptions['profile']> }
     qrc: Required<QrcParseOptions>
     yrc: Required<YrcParseOptions>
     ttml: Required<TtmlParseOptions>
@@ -60,6 +62,7 @@ export const createOptions = (): PlaygroundOptions => {
   return {
     parse: {
       lrc: { annotationTolerance: 0, wordAnnotationTolerance: 0, wordAnnotationFallback: false },
+      lyricify: { profile: 'auto', annotationTolerance: 0, wordAnnotationTolerance: 0, wordAnnotationFallback: false },
       qrc: { annotationTolerance: 0, wordAnnotationTolerance: 0, wordAnnotationFallback: false },
       yrc: { annotationTolerance: 0, wordAnnotationTolerance: 0, wordAnnotationFallback: false },
       ttml: { language: '' },
@@ -118,7 +121,9 @@ const readChoice = <Choice extends string>(value: unknown, choices: readonly Cho
 /**
  * Reports whether a rule list already covers every rule, in which case there is nothing to persist.
  */
-const isDefaultRules = (rules: InsertSpacesRule[]) => rules.length === ALL_SPACE_RULES.length
+const isDefaultRules = (rules: InsertSpacesRule[]) => {
+  return rules.length === ALL_SPACE_RULES.length
+}
 
 /**
  * Keeps the saved rules that are still known, falling back to every rule when none survive.
@@ -136,7 +141,9 @@ const readRules = (value: unknown): InsertSpacesRule[] => {
 /**
  * Reports whether a category list already covers every category, in which case there is nothing to persist.
  */
-const isDefaultCategories = (categories: string[]) => categories.length === NON_LYRIC_CATEGORIES.length
+const isDefaultCategories = (categories: string[]) => {
+  return categories.length === NON_LYRIC_CATEGORIES.length
+}
 
 /**
  * Keeps the saved categories that are still known, falling back to every category when none survive.
@@ -207,6 +214,7 @@ export const readOptions = (value: unknown): PlaygroundOptions => {
   const transforms = readObject(saved.transforms)
   const generate = readObject(saved.generate)
   const lrcParse = readObject(parse.lrc)
+  const lyricifyParse = readObject(parse.lyricify)
   const qrcParse = readObject(parse.qrc)
   const yrcParse = readObject(parse.yrc)
   const ttmlParse = readObject(parse.ttml)
@@ -228,6 +236,12 @@ export const readOptions = (value: unknown): PlaygroundOptions => {
         annotationTolerance: readAnnotationTolerance(lrcParse.annotationTolerance, defaults.parse.lrc.annotationTolerance),
         wordAnnotationTolerance: readAnnotationTolerance(lrcParse.wordAnnotationTolerance, defaults.parse.lrc.wordAnnotationTolerance),
         wordAnnotationFallback: readBoolean(lrcParse.wordAnnotationFallback, defaults.parse.lrc.wordAnnotationFallback),
+      },
+      lyricify: {
+        profile: readChoice(lyricifyParse.profile, ['auto', 'lines', 'syllable'], defaults.parse.lyricify.profile),
+        annotationTolerance: readAnnotationTolerance(lyricifyParse.annotationTolerance, defaults.parse.lyricify.annotationTolerance),
+        wordAnnotationTolerance: readAnnotationTolerance(lyricifyParse.wordAnnotationTolerance, defaults.parse.lyricify.wordAnnotationTolerance),
+        wordAnnotationFallback: readBoolean(lyricifyParse.wordAnnotationFallback, defaults.parse.lyricify.wordAnnotationFallback),
       },
       qrc: {
         annotationTolerance: readAnnotationTolerance(qrcParse.annotationTolerance, defaults.parse.qrc.annotationTolerance),
@@ -321,6 +335,7 @@ export const getOptionOverrides = (value: PlaygroundOptions): OptionOverrides | 
   const options = readOptions(value)
   const defaults = createOptions()
   const lrcParse = pickOverrides(options.parse.lrc, defaults.parse.lrc)
+  const lyricifyParse = pickOverrides(options.parse.lyricify, defaults.parse.lyricify)
   const qrcParse = pickOverrides(options.parse.qrc, defaults.parse.qrc)
   const yrcParse = pickOverrides(options.parse.yrc, defaults.parse.yrc)
   const ttmlParse = pickOverrides(options.parse.ttml, defaults.parse.ttml)
@@ -358,9 +373,10 @@ export const getOptionOverrides = (value: PlaygroundOptions): OptionOverrides | 
     ...(spaces || spaceRules ? { spaces: { ...spaces, ...spaceRules } } : {}),
   }
 
-  if (lrcParse || qrcParse || yrcParse || ttmlParse) {
+  if (lrcParse || lyricifyParse || qrcParse || yrcParse || ttmlParse) {
     overrides.parse = {
       ...(lrcParse ? { lrc: lrcParse } : {}),
+      ...(lyricifyParse ? { lyricify: lyricifyParse } : {}),
       ...(qrcParse ? { qrc: qrcParse } : {}),
       ...(yrcParse ? { yrc: yrcParse } : {}),
       ...(ttmlParse ? { ttml: ttmlParse } : {}),

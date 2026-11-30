@@ -5,6 +5,9 @@ export type {
   KwrcParseInput,
   LrcParseInput,
   LrcParseOptions,
+  LyricifyParseInput,
+  LyricifyParseOptions,
+  LyricifyProfile,
   QrcParseInput,
   QrcParseOptions,
   SplParseInput,
@@ -16,7 +19,7 @@ export type {
   YrcParseOptions,
 } from './formats'
 
-export { detectFormat, parse, parseKrc, parseKwrc, parseLrc, parseQrc, parseSpl, parseTtml, parseYrc } from './formats'
+export { detectFormat, parse, parseKrc, parseKwrc, parseLrc, parseLyricify, parseQrc, parseSpl, parseTtml, parseYrc } from './formats'
 
 export type {
   DeriveWordEmphasisOptions,

@@ -3,6 +3,7 @@ import type { LyricFormat } from './format'
 import type { KrcParseInput } from './krc'
 import type { KwrcParseInput } from './kwrc'
 import type { LrcGenerateOptions, LrcGenerateResult, LrcParseInput, LrcParseOptions } from './lrc'
+import type { LyricifyParseInput, LyricifyParseOptions } from './lyricify'
 import type { QrcParseInput, QrcParseOptions } from './qrc'
 import type { ParseResult } from './result'
 import type { SplParseInput } from './spl'
@@ -12,6 +13,7 @@ import type { YrcParseInput, YrcParseOptions } from './yrc'
 import { detectKrc, parseKrc } from './krc'
 import { detectKwrc, parseKwrc } from './kwrc'
 import { detectLrc, generateLrc, parseLrc } from './lrc'
+import { detectLyricify, parseLyricify } from './lyricify'
 import { detectQrc, parseQrc } from './qrc'
 import { detectSpl, parseSpl } from './spl'
 import { detectTtml, generateTtml, parseTtml } from './ttml'
@@ -33,6 +35,9 @@ export const detectFormat = (input: unknown): LyricFormat | undefined => {
   if (detectYrc(input)) {
     return 'yrc'
   }
+  if (detectLyricify(input)) {
+    return 'lyricify'
+  }
   if (detectQrc(input)) {
     return 'qrc'
   }
@@ -52,7 +57,10 @@ export const detectFormat = (input: unknown): LyricFormat | undefined => {
  * Unrecognized text returns `null`; a recognized format returns its canonical lyric and diagnostics.
  * Annotation tracks travel with the source and are attached by the format's parser.
  */
-export const parse = (input: unknown, options: LrcParseOptions & QrcParseOptions & TtmlParseOptions & YrcParseOptions = {}): ParseResult | null => {
+export const parse = (
+  input: unknown,
+  options: LrcParseOptions & LyricifyParseOptions & QrcParseOptions & TtmlParseOptions & YrcParseOptions = {},
+): ParseResult | null => {
   const format = detectFormat(input)
   if (!format) {
     return null
@@ -65,6 +73,8 @@ export const parse = (input: unknown, options: LrcParseOptions & QrcParseOptions
       return parseKwrc(input as string | KwrcParseInput)
     case 'lrc':
       return parseLrc(input as string | LrcParseInput, options)
+    case 'lyricify':
+      return parseLyricify(input as LyricifyParseInput, options)
     case 'qrc':
       return parseQrc(input as string | QrcParseInput, options)
     case 'spl':
@@ -117,9 +127,12 @@ export type { ParseResult } from './result'
 
 export type { LyricFormat } from './format'
 
+export { FORMAT } from './lrc'
+
 export * from './krc'
 export * from './kwrc'
 export * from './lrc'
+export * from './lyricify'
 export * from './qrc'
 export * from './spl'
 export * from './ttml'

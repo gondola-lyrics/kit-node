@@ -368,7 +368,12 @@ const appendWords = (words: EnrichedWord[], text: string, time?: EnrichedWord['t
   }
 }
 
-const readWords = (text: string): EnrichedWord[] | undefined => {
+/**
+ * Retains suffix segment ranges and untimed trailing text for formats sharing QRC word syntax.
+ *
+ * @returns Source words, or null when no suffix time tags are recognized.
+ */
+export const readQrcWords = (text: string): EnrichedWord[] | null => {
   const words: EnrichedWord[] = []
   let cursor = 0
   let tagged = false
@@ -378,7 +383,7 @@ const readWords = (text: string): EnrichedWord[] | undefined => {
     cursor = match.index + match[0].length
   }
   if (!tagged) {
-    return undefined
+    return null
   }
   appendWords(words, text.slice(cursor))
   return words
@@ -403,7 +408,7 @@ const readLines = (text: string): { lines: EnrichedLine[]; meta: Meta; placehold
     if (match) {
       const time = readTimeRange(match[1]!, match[2]!)
       const text = line.slice(match[0].length)
-      const words = readWords(text)
+      const words = readQrcWords(text)
       const contentText = words ? getEnrichedWordsText(words) : text
       const placeholder = isPlaceholderText(contentText)
       if (placeholder) {

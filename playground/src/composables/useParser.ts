@@ -16,6 +16,7 @@ import {
   parseKrc,
   parseKwrc,
   parseLrc,
+  parseLyricify,
   parseQrc,
   parseSpl,
   parseTtml,
@@ -43,6 +44,7 @@ const readForm = (): PlaygroundForm => {
     autoContent: '',
     lrcContent: '',
     splContent: '',
+    lyricifyContent: '',
     qrcContent: '',
     yrcContent: '',
     krcContent: '',
@@ -63,6 +65,7 @@ const readForm = (): PlaygroundForm => {
     const mode =
       saved.mode === 'lrc' ||
       saved.mode === 'spl' ||
+      saved.mode === 'lyricify' ||
       saved.mode === 'qrc' ||
       saved.mode === 'yrc' ||
       saved.mode === 'krc' ||
@@ -77,6 +80,7 @@ const readForm = (): PlaygroundForm => {
       autoContent: readText(saved, 'autoContent') || (mode === 'auto' ? legacy : ''),
       lrcContent: readText(saved, 'lrcContent') || (mode === 'lrc' ? legacy : ''),
       splContent: readText(saved, 'splContent') || (mode === 'spl' ? legacy : ''),
+      lyricifyContent: readText(saved, 'lyricifyContent') || (mode === 'lyricify' ? legacy : ''),
       qrcContent: readText(saved, 'qrcContent') || (mode === 'qrc' ? legacy : ''),
       yrcContent: readText(saved, 'yrcContent') || (mode === 'yrc' ? legacy : ''),
       krcContent: readText(saved, 'krcContent') || (mode === 'krc' ? legacy : ''),
@@ -97,6 +101,7 @@ const readForm = (): PlaygroundForm => {
 const FORMAT_HINT: Record<NonNullable<ReturnType<typeof detectFormat>>, MessageKey> = {
   lrc: 'error.looksLikeLrc',
   spl: 'error.looksLikeSpl',
+  lyricify: 'error.looksLikeLyricify',
   qrc: 'error.looksLikeQrc',
   yrc: 'error.looksLikeYrc',
   krc: 'error.looksLikeKrc',
@@ -165,7 +170,7 @@ export const useParser = () => {
 
     // Only the selected mode's source is parsed, and its annotation tracks travel with it.
     const content = input[SOURCE_CONTENT_KEYS[input.mode]]
-    const hasAnnotationTracks = input.mode === 'lrc' || input.mode === 'qrc' || input.mode === 'yrc'
+    const hasAnnotationTracks = input.mode === 'lrc' || input.mode === 'qrc' || input.mode === 'yrc' || input.mode === 'lyricify'
     const translations = input.mode === 'yrc' ? input.yrcTranslations : input.translations
     const romans = input.mode === 'yrc' ? input.yrcRomans : input.romans
     if (!content.trim()) {
@@ -181,7 +186,16 @@ export const useParser = () => {
       }
       const start = performance.now()
       const automaticFormat = input.mode === 'auto' ? detectFormat(content) : undefined
-      const automaticOptions = automaticFormat === 'qrc' || automaticFormat === 'yrc' ? input.options.parse[automaticFormat] : input.options.parse.lrc
+      const lyricifyOptions = {
+        ...input.options.parse.lyricify,
+        profile: input.options.parse.lyricify.profile === 'auto' ? undefined : input.options.parse.lyricify.profile,
+      }
+      const automaticOptions =
+        automaticFormat === 'lyricify'
+          ? lyricifyOptions
+          : automaticFormat === 'qrc' || automaticFormat === 'yrc'
+            ? input.options.parse[automaticFormat]
+            : input.options.parse.lrc
       const parsed =
         input.mode === 'lrc'
           ? parseLrc(
@@ -218,7 +232,16 @@ export const useParser = () => {
                     ? parseTtml(input.ttmlContent, { language: input.options.parse.ttml.language.trim() || undefined })
                     : input.mode === 'spl'
                       ? parseSpl(input.splContent)
-                      : parse(input.autoContent, { ...automaticOptions, language: input.options.parse.ttml.language.trim() || undefined })
+                      : input.mode === 'lyricify'
+                        ? parseLyricify(
+                            {
+                              original: input.lyricifyContent,
+                              translations: translations.trim() ? translations : undefined,
+                              romans: romans.trim() ? romans : undefined,
+                            },
+                            lyricifyOptions,
+                          )
+                        : parse(input.autoContent, { ...automaticOptions, language: input.options.parse.ttml.language.trim() || undefined })
       if (!parsed) {
         result.value = null
         error.value = 'error.unrecognized'

@@ -23,11 +23,36 @@ export const hasVisibleText = (text: string): boolean => {
   return VISIBLE_TEXT.test(text)
 }
 
+const areRangesValid = (ranges: ContentRange[], length: number): boolean => {
+  let end = 0
+  for (const range of ranges) {
+    if (
+      !Number.isSafeInteger(range.start) ||
+      !Number.isSafeInteger(range.end) ||
+      range.start < end ||
+      range.end < range.start ||
+      range.end > length
+    ) {
+      return false
+    }
+    end = range.end
+  }
+  return true
+}
+
 /**
  * Keeps word metadata attached to a single surviving fragment while selecting UTF-16 source ranges.
- * A null result rejects a destructive split, and null entries mark empty destinations.
+ *
+ * Each destination requires ordered, non-overlapping [start, end) ranges with safe integer bounds within the source length.
+ *
+ * @returns Content per destination, with null entries for empty results, or null for invalid ranges or a destructive split.
  */
 export const sliceContents = (content: EnrichedLineContent, selections: ContentRange[][]): (EnrichedLineContent | null)[] | null => {
+  const length = content.text?.length ?? content.words.reduce((total, word) => total + word.text.length, 0)
+  if (!selections.every((ranges) => areRangesValid(ranges, length))) {
+    return null
+  }
+
   if (content.text !== undefined) {
     return selections.map((ranges) => {
       const text = ranges.map((range) => content.text!.slice(range.start, range.end)).join('')
@@ -73,4 +98,13 @@ export const sliceContents = (content: EnrichedLineContent, selections: ContentR
     const unchanged = words.length === content.words.length && words.every((word, index) => word === content.words[index])
     return unchanged ? content : { ...content, words }
   })
+}
+
+/**
+ * Applies batch slicing's metadata safeguards to one destination.
+ *
+ * @returns Selected content, or null for invalid ranges, a destructive split, or empty content.
+ */
+export const sliceContent = (content: EnrichedLineContent, ranges: ContentRange[]): EnrichedLineContent | null => {
+  return sliceContents(content, [ranges])?.[0] ?? null
 }

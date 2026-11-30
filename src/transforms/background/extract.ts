@@ -20,7 +20,7 @@ import {
   makeTimeRange,
 } from '@gondola-lyrics/model'
 
-import { hasVisibleText, isNormalWord, preserveAnnotationTime, sliceContents } from '@root/utils'
+import { hasVisibleText, isNormalWord, preserveAnnotationTime, sliceContent, sliceContents } from '@root/utils'
 
 import { canSliceRoman, isCloseBracket, isOpenBracket, readLineText, resolveTiming, sliceRoman, sliceTranslation } from './utils'
 
@@ -385,8 +385,8 @@ const moveCrossLines = (
   if (!canMovePart(line, parent) || !canMovePart(next, parent)) {
     return null
   }
-  const first = sliceContents(line.content!, [[ranges[0]]])?.[0] ?? null
-  const second = sliceContents(next.content!, [[ranges[1]]])?.[0] ?? null
+  const first = sliceContent(line.content!, [ranges[0]])
+  const second = sliceContent(next.content!, [ranges[1]])
   if (!first || !second) {
     return null
   }

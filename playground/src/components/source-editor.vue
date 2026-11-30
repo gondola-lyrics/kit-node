@@ -18,7 +18,7 @@
           :theme-overrides="{ borderRadius: '0' }"
           :input-props="{ ...editorProps, id: 'lyrics-input-' + form.mode, 'aria-label': t('input.label') }"
         />
-        <div v-if="form.mode === 'lrc' || form.mode === 'qrc' || form.mode === 'yrc'" :class="$style.tracks">
+        <div v-if="form.mode === 'lrc' || form.mode === 'qrc' || form.mode === 'yrc' || form.mode === 'lyricify'" :class="$style.tracks">
           <NFormItem
             v-for="track in tracks"
             :key="track.key"
@@ -76,6 +76,9 @@ const format = computed(() => {
   return props.form.mode === 'auto' ? (detectFormat(content.value) ?? null) : props.form.mode
 })
 const placeholder = computed(() => {
+  if (props.form.mode === 'lyricify') {
+    return t('input.lyricifyPlaceholder')
+  }
   if (props.form.mode === 'spl') {
     return t('input.splPlaceholder')
   }
@@ -98,6 +101,7 @@ const modes = computed(() => {
     { value: 'auto' as const, label: t('settings.auto'), id: 'mode-auto', controls: 'input-auto' },
     { value: 'lrc' as const, label: 'LRC', id: 'mode-lrc', controls: 'input-lrc' },
     { value: 'spl' as const, label: 'SPL', id: 'mode-spl', controls: 'input-spl' },
+    { value: 'lyricify' as const, label: 'Lyricify', id: 'mode-lyricify', controls: 'input-lyricify' },
     { value: 'qrc' as const, label: 'QRC', id: 'mode-qrc', controls: 'input-qrc' },
     { value: 'yrc' as const, label: 'YRC', id: 'mode-yrc', controls: 'input-yrc' },
     { value: 'krc' as const, label: 'KRC', id: 'mode-krc', controls: 'input-krc' },

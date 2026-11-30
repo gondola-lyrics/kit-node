@@ -7,11 +7,12 @@ export type ResultView = 'preview' | 'json' | GenerateFormat
 
 export const SOURCE_CONTENT_KEYS: Record<
   SourceMode,
-  'autoContent' | 'lrcContent' | 'splContent' | 'qrcContent' | 'yrcContent' | 'krcContent' | 'kwrcContent' | 'ttmlContent'
+  'autoContent' | 'lrcContent' | 'splContent' | 'lyricifyContent' | 'qrcContent' | 'yrcContent' | 'krcContent' | 'kwrcContent' | 'ttmlContent'
 > = {
   auto: 'autoContent',
   lrc: 'lrcContent',
   spl: 'splContent',
+  lyricify: 'lyricifyContent',
   qrc: 'qrcContent',
   yrc: 'yrcContent',
   krc: 'krcContent',
@@ -24,6 +25,7 @@ export interface PlaygroundForm {
   autoContent: string
   lrcContent: string
   splContent: string
+  lyricifyContent: string
   qrcContent: string
   yrcContent: string
   krcContent: string

@@ -24,8 +24,23 @@
         </div>
         <NForm size="small" label-placement="top" :show-feedback="false" :class="$style.content">
           <div v-if="scope === 'parse'" :class="$style.parse">
+            <NFormItem
+              v-if="format === 'lyricify'"
+              :label="t('settings.lyricifyProfile')"
+              :label-props="{ for: id + '-lyricify-profile' }"
+              :class="$style.field"
+            >
+              <NSelect
+                :id="id + '-lyricify-profile'"
+                v-model:value="options.parse.lyricify.profile"
+                :options="lyricifyProfileOptions"
+                :aria-label="t('settings.lyricifyProfile')"
+                :aria-describedby="id + '-lyricify-profile-hint'"
+              />
+              <NText :id="id + '-lyricify-profile-hint'" depth="3" :class="$style.hint">{{ t('settings.lyricifyProfileHint') }}</NText>
+            </NFormItem>
             <NumberField
-              v-if="format === 'lrc' || format === 'qrc' || format === 'yrc'"
+              v-if="format === 'lrc' || format === 'qrc' || format === 'yrc' || format === 'lyricify'"
               :id="id + '-tolerance'"
               v-model="annotationOptions.annotationTolerance"
               :label="t('settings.annotationTolerance')"
@@ -42,7 +57,7 @@
               <NText :id="id + '-language-hint'" depth="3" :class="$style.hint">{{ t('settings.languageHint') }}</NText>
             </NFormItem>
             <NumberField
-              v-if="format === 'lrc' || format === 'qrc' || format === 'yrc'"
+              v-if="format === 'lrc' || format === 'qrc' || format === 'yrc' || format === 'lyricify'"
               :id="id + '-word-tolerance'"
               v-model="annotationOptions.wordAnnotationTolerance"
               :label="t('settings.wordAnnotationTolerance')"
@@ -50,7 +65,7 @@
               :integer="false"
               :default-value="annotationDefaults.wordAnnotationTolerance"
             />
-            <div v-if="format === 'lrc' || format === 'qrc' || format === 'yrc'" :class="$style.fullWidth">
+            <div v-if="format === 'lrc' || format === 'qrc' || format === 'yrc' || format === 'lyricify'" :class="$style.fullWidth">
               <NCheckbox
                 :id="id + '-word-fallback'"
                 v-model:checked="annotationOptions.wordAnnotationFallback"
@@ -382,7 +397,7 @@ const { t } = useI18n()
 const opened = ref(false)
 const defaults = createOptions()
 const annotationFormat = computed(() => {
-  return props.format === 'qrc' || props.format === 'yrc' ? props.format : 'lrc'
+  return props.format === 'qrc' || props.format === 'yrc' || props.format === 'lyricify' ? props.format : 'lrc'
 })
 const annotationOptions = computed(() => {
   return options.value.parse[annotationFormat.value]
@@ -410,6 +425,13 @@ const profileOptions = computed(() => {
     { value: 'auto', label: t('settings.profileAuto') },
     { value: 'amll', label: 'AMLL' },
     { value: 'itunes', label: 'iTunes' },
+  ]
+})
+const lyricifyProfileOptions = computed(() => {
+  return [
+    { value: 'auto', label: t('settings.auto') },
+    { value: 'lines', label: 'Lines' },
+    { value: 'syllable', label: 'Syllable' },
   ]
 })
 const creditNameSeparators = ref(options.value.transforms.credits.nameSeparators.join('\n'))
@@ -586,6 +608,8 @@ const resetParse = () => {
   const initial = createOptions()
   if (props.format === 'lrc') {
     options.value.parse.lrc = initial.parse.lrc
+  } else if (props.format === 'lyricify') {
+    options.value.parse.lyricify = initial.parse.lyricify
   } else if (props.format === 'qrc') {
     options.value.parse.qrc = initial.parse.qrc
   } else if (props.format === 'yrc') {
