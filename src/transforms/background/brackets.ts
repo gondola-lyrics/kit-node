@@ -2,9 +2,9 @@ import type { EnrichedLine, EnrichedLineBackground, EnrichedLineContent, Enriche
 
 import { EnrichedWordType, makeEnrichedLineContentText, makeEnrichedLineContentWords } from '@gondola-lyrics/model'
 
-import { mapShared } from '@root/utils'
+import { isNormalWord, mapShared } from '@root/utils'
 
-import { isCloseBracket, isNormalWord, isOpenBracket, resolveTiming } from './utils'
+import { isCloseBracket, isOpenBracket, resolveTiming } from './utils'
 
 /**
  * Removes one leading bracket from the first sung word and one trailing bracket from the last, so an inner pair stays as written.
@@ -53,8 +53,7 @@ const stripWordEdges = (words: EnrichedWord[]): EnrichedWord[] => {
 }
 
 /**
- * Plain text is read literally, so a source that padded it with spaces keeps them; only word content
- * treats space words as the structural separators they are.
+ * Plain-text padding remains literal, while word content stores whitespace as separate structural entries.
  */
 const stripContentBrackets = (content: EnrichedLineContent | undefined): EnrichedLineContent | null => {
   if (!content) {

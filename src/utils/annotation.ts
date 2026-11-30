@@ -1,4 +1,12 @@
-import type { EnrichedLine, EnrichedWord, LineRomanView, TextToken, TimeRange } from '@gondola-lyrics/model'
+import type {
+  EnrichedLine,
+  EnrichedLineAnnotation,
+  EnrichedLineAnnotationRoman,
+  EnrichedWord,
+  LineRomanView,
+  TextToken,
+  TimeRange,
+} from '@gondola-lyrics/model'
 
 import {
   EnrichedLineType,
@@ -13,9 +21,11 @@ import {
   makeEnrichedWordAnnotation,
   makeEnrichedWordAnnotationRoman,
   makeTextToken,
+  resolveEnrichedLineAnnotationRomanTime,
+  resolveEnrichedLineAnnotationRomanTokenTime,
 } from '@gondola-lyrics/model'
 
-import { lowerBound } from './array'
+import { lowerBound, mapShared } from './array'
 import { combinesKana } from './kana'
 import { lowerTag } from './language'
 
@@ -124,6 +134,47 @@ type SourceGroups = Map<number, Map<number, AnnotationSource[]>>
 
 const readText = (line: EnrichedLine) => {
   return getEnrichedLineContentText(line.content).trim()
+}
+
+const sameTime = (first: TimeRange | undefined, second: TimeRange | undefined): boolean => {
+  return first === second || (!!first && !!second && first.start === second.start && first.end === second.end)
+}
+
+/**
+ * Pins inherited fragments before their owner changes range without restricting independent explicit token times.
+ */
+export const preserveRomanTime = (roman: EnrichedLineAnnotationRoman, source: Pick<EnrichedLine, 'time'>, target: TimeRange | undefined) => {
+  if (roman.time || sameTime(source.time, target)) {
+    return roman
+  }
+
+  const content = roman.content
+  if (!content?.tokens.length) {
+    const time = resolveEnrichedLineAnnotationRomanTime(roman, source)
+    return time ? { ...roman, time } : roman
+  }
+
+  const tokens = mapShared(content.tokens, (token) => {
+    if (token.time) {
+      return token
+    }
+    const time = resolveEnrichedLineAnnotationRomanTokenTime(token, roman, source)
+    return time ? { ...token, time } : token
+  })
+  return tokens === content.tokens ? roman : { ...roman, content: { ...content, tokens } }
+}
+
+/**
+ * Preserves existing roman timing when a lead line grows to contain a newly attached background.
+ */
+export const preserveAnnotationTime = (line: EnrichedLine, target: TimeRange | undefined): EnrichedLineAnnotation | null => {
+  const annotation = line.annotation
+  if (!annotation || sameTime(line.time, target)) {
+    return annotation ?? null
+  }
+
+  const romans = mapShared(annotation.romans, (roman) => preserveRomanTime(roman, line, target))
+  return romans === annotation.romans ? annotation : { ...annotation, romans }
 }
 
 /**
@@ -306,7 +357,11 @@ const recoverRomanTargets = (
     if (time.end <= target.time.end || time.end > following.time.end + slack) {
       continue
     }
-    if (targets.some((candidate) => candidate !== target && candidate !== following && overlapLength(time, candidate) > slack)) {
+    if (
+      targets.some((candidate) => {
+        return candidate !== target && candidate !== following && overlapLength(time, candidate) > slack
+      })
+    ) {
       continue
     }
     source.target = target
@@ -346,7 +401,13 @@ const recoverRomanTargets = (
       }
       const time = source.time
       // Equal counts cannot override a fragment pointing into another word.
-      if (time && (overlapLength(time, target) <= 0 || targets.some((candidate) => candidate !== target && overlapLength(time, candidate) > slack))) {
+      if (
+        time &&
+        (overlapLength(time, target) <= 0 ||
+          targets.some((candidate) => {
+            return candidate !== target && overlapLength(time, candidate) > slack
+          }))
+      ) {
         return false
       }
       source.target = target

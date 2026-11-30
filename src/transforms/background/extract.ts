@@ -9,7 +9,7 @@ import type {
   EnrichedWord,
   TimeRange,
 } from '@gondola-lyrics/model'
-import type { ContentRange } from './utils'
+import type { ContentRange } from '@root/utils'
 
 import {
   EnrichedLineType,
@@ -20,19 +20,9 @@ import {
   makeTimeRange,
 } from '@gondola-lyrics/model'
 
-import {
-  canSliceRoman,
-  hasVisibleText,
-  isCloseBracket,
-  isNormalWord,
-  isOpenBracket,
-  preserveAnnotationTime,
-  readLineText,
-  resolveTiming,
-  sliceContents,
-  sliceRoman,
-  sliceTranslation,
-} from './utils'
+import { hasVisibleText, isNormalWord, preserveAnnotationTime, sliceContents } from '@root/utils'
+
+import { canSliceRoman, isCloseBracket, isOpenBracket, readLineText, resolveTiming, sliceRoman, sliceTranslation } from './utils'
 
 export interface ExtractBackgroundLinesOptions {
   /**
@@ -227,7 +217,10 @@ const splitAnnotation = (line: EnrichedLine, backgrounds: BackgroundRun[]): { an
     for (const item of items) {
       const text = read(item)
       const runs = readRuns(text)
-      const matched = runs?.filter((run) => targets.has(run.slot) && hasVisibleText(text.slice(run.start, run.end))) ?? []
+      const matched =
+        runs?.filter((run) => {
+          return targets.has(run.slot) && hasVisibleText(text.slice(run.start, run.end))
+        }) ?? []
       if (!matched.length) {
         remaining.push(item)
         continue
