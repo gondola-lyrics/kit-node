@@ -21,7 +21,6 @@ import {
   makeEnrichedWordAnnotation,
   makeEnrichedWordAnnotationRoman,
   makeTextToken,
-  resolveEnrichedLineAnnotationRomanTime,
   resolveEnrichedLineAnnotationRomanTokenTime,
 } from '@gondola-lyrics/model'
 
@@ -141,17 +140,13 @@ const sameTime = (first: TimeRange | undefined, second: TimeRange | undefined): 
 }
 
 /**
- * Pins inherited fragments before their owner changes range without restricting independent explicit token times.
+ * Pins inherited token times before their owner changes range.
+ * Whole-text romanizations follow their owner, and existing source times remain available for validation.
  */
 export const preserveRomanTime = (roman: EnrichedLineAnnotationRoman, source: Pick<EnrichedLine, 'time'>, target: TimeRange | undefined) => {
-  if (roman.time || sameTime(source.time, target)) {
-    return roman
-  }
-
   const content = roman.content
-  if (!content?.tokens.length) {
-    const time = resolveEnrichedLineAnnotationRomanTime(roman, source)
-    return time ? { ...roman, time } : roman
+  if (!content?.tokens.length || content.text !== undefined || roman.time || sameTime(source.time, target)) {
+    return roman
   }
 
   const tokens = mapShared(content.tokens, (token) => {
@@ -165,7 +160,7 @@ export const preserveRomanTime = (roman: EnrichedLineAnnotationRoman, source: Pi
 }
 
 /**
- * Preserves existing roman timing when a lead line grows to contain a newly attached background.
+ * Preserves inherited romanization token timing when the owning line's range changes.
  */
 export const preserveAnnotationTime = (line: EnrichedLine, target: TimeRange | undefined): EnrichedLineAnnotation | null => {
   const annotation = line.annotation

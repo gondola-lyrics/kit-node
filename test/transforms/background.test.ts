@@ -1,8 +1,17 @@
-import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { EnrichedWordType, getEnrichedLineContentText } from '@gondola-lyrics/model'
+import {
+  EnrichedWordType,
+  getEnrichedLineContentText,
+  makeEnrichedLineAnnotation,
+  makeEnrichedLineAnnotationRoman,
+  makeEnrichedLineAnnotationRomanContentTokens,
+  makeTextToken,
+  resolveEnrichedLineAnnotationRomanTime,
+} from '@gondola-lyrics/model'
 
 import { extractBackgroundLines, parseLrc } from '@root/parser'
+
+import assert from 'node:assert/strict'
 
 test('inline background extraction keeps selected corpus words, timings, and paired annotations', () => {
   const { lyric } = parseLrc({
@@ -42,7 +51,7 @@ test('inline background extraction keeps selected corpus words, timings, and pai
   assert.deepEqual(lyric, original)
 })
 
-test('cross-line extraction keeps separate corpus backgrounds and the original lead roman range', () => {
+test('cross-line extraction keeps separate corpus backgrounds and lets plain romanization follow the lead range', () => {
   const { lyric } = parseLrc({
     original:
       '[01:05.490]Can we set our sail again\n[02:10.748](Like grandpa once did and sing her a lullaby\n[02:17.884]I dreamed about it all last night)\n[02:23.534]Clouds and rainbow intertwined',
@@ -62,7 +71,10 @@ test('cross-line extraction keeps separate corpus backgrounds and the original l
   assert.equal(result.lines.length, 2)
   assert.equal(result.lines[1], lyric.lines[3])
   assert.deepEqual(lead.time, { start: 65490, end: 143534 })
-  assert.deepEqual(lead.annotation?.romans[0]?.time, { start: 65490, end: 130748 })
+  const roman = lead.annotation?.romans[0]
+  assert.ok(roman)
+  assert.equal(roman.time, undefined)
+  assert.deepEqual(resolveEnrichedLineAnnotationRomanTime(roman, lead), { start: 65490, end: 143534 })
   assert.deepEqual(
     lead.backgrounds.map((background) => background.id),
     ['lullaby', 'night'],
@@ -78,6 +90,66 @@ test('cross-line extraction keeps separate corpus backgrounds and the original l
     lead.backgrounds.map((background) => background.annotation),
     [first.annotation, second.annotation],
   )
+  assert.deepEqual(lyric, original)
+})
+
+test('inline background extraction lets plain roman slices follow their owners and retains source time violations', () => {
+  for (const time of [undefined, { start: 1100, end: 1400 }]) {
+    const { lyric } = parseLrc({
+      original: '[00:01.000]<0,500>A<500,500>(B)<1000,500>C',
+      romans: '[00:01.000]a(b)c',
+    })
+    const roman = lyric.lines[0]?.annotation?.romans[0]
+    assert.ok(roman)
+    if (time) {
+      roman.time = time
+    }
+    const original = structuredClone(lyric)
+    const result = extractBackgroundLines(lyric)
+    const lead = result.lines[0]
+    const background = lead?.backgrounds[0]
+    const leadRoman = lead?.annotation?.romans[0]
+    const backgroundRoman = background?.annotation?.romans[0]
+    assert.ok(lead && background && leadRoman && backgroundRoman)
+    assert.equal(leadRoman.content?.text, 'ac')
+    assert.equal(backgroundRoman.content?.text, 'b')
+    assert.deepEqual(background.time, { start: 1500, end: 2000 })
+    assert.equal(leadRoman.time, time)
+    assert.equal(backgroundRoman.time, time)
+    if (!time) {
+      assert.deepEqual(resolveEnrichedLineAnnotationRomanTime(backgroundRoman, background), { start: 1500, end: 2000 })
+    }
+    assert.deepEqual(lyric, original)
+  }
+})
+
+test('background extraction preserves explicit roman and token ranges while pinning inherited token timing', () => {
+  const { lyric } = parseLrc('[00:01.000]Lead\n[00:02.000](Background)\n[00:03.000]Next')
+  const lead = lyric.lines[0]
+  assert.ok(lead)
+  const timed = makeTextToken({ text: 'first', time: { start: 1000, end: 1200 } })
+  const inherited = makeTextToken({ text: ' second' })
+  const explicit = makeEnrichedLineAnnotationRoman({
+    scheme: 'explicit',
+    time: { start: 1100, end: 1800 },
+    content: makeEnrichedLineAnnotationRomanContentTokens([
+      makeTextToken({ text: 'lead', time: { start: 1100, end: 1500 } }),
+      makeTextToken({ text: ' tail' }),
+    ]),
+  })
+  lead.annotation = makeEnrichedLineAnnotation({
+    romans: [makeEnrichedLineAnnotationRoman({ content: makeEnrichedLineAnnotationRomanContentTokens([timed, inherited]) }), explicit],
+  })
+  const original = structuredClone(lyric)
+  const result = extractBackgroundLines(lyric)
+  const extended = result.lines[0]
+  assert.deepEqual(extended?.time, { start: 1000, end: 3000 })
+  const tokens = extended?.annotation?.romans[0]?.content?.tokens
+  assert.ok(tokens)
+  assert.equal(tokens[0], timed)
+  assert.deepEqual(tokens[1]?.time, { start: 1000, end: 2000 })
+  assert.equal(extended?.annotation?.romans[0]?.time, undefined)
+  assert.equal(extended?.annotation?.romans[1], explicit)
   assert.deepEqual(lyric, original)
 })
 
