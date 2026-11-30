@@ -1,3 +1,22 @@
+## v0.8.0 (2026-12-01)
+
+### Features
+
+- **format-lyricify:** add parser ([7a77b9e](https://github.com/gondola-lyrics/kit-node/commit/7a77b9e8ccf42324112ce117cee410aed901d609))
+- **format-spl:** add parser ([0f5cbeb](https://github.com/gondola-lyrics/kit-node/commit/0f5cbebac2d90a64e3feee3ea06bbaaf3c42e4d9))
+
+### Fixes
+
+- **transform-background:** keep plain text romanization untimed ([7b5687e](https://github.com/gondola-lyrics/kit-node/commit/7b5687e0cf5ec5e264f565c9c5d608653898a448))
+
+### Refactoring
+
+- **utils:** extract shared content and annotation helpers ([9dc2553](https://github.com/gondola-lyrics/kit-node/commit/9dc25531f9e211d905095aa407d52d3452961c84))
+
+### Documentation
+
+- refine readme ([62a3755](https://github.com/gondola-lyrics/kit-node/commit/62a37554fbfb03838e593725faa6394e0abf5605))
+
 ## v0.7.0 (2026-11-16)
 
 ### Fixes
