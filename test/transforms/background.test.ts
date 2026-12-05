@@ -1,15 +1,17 @@
 import { test } from 'node:test'
 import {
   EnrichedWordType,
+  deriveEnrichedLineRomanViews,
   getEnrichedLineContentText,
   makeEnrichedLineAnnotation,
   makeEnrichedLineAnnotationRoman,
   makeEnrichedLineAnnotationRomanContentTokens,
   makeTextToken,
   resolveEnrichedLineAnnotationRomanTime,
+  validateEnrichedLyric,
 } from '@gondola-lyrics/model'
 
-import { extractBackgroundLines, parseLrc } from '@root/parser'
+import { extractBackgroundLines, parseLrc, parseQrc } from '@root/parser'
 
 import assert from 'node:assert/strict'
 
@@ -167,5 +169,119 @@ test('background extraction retains unbalanced corpus brackets and indivisible w
     romans: '[02:10.748]<0,256>Like',
   })
   assert.ok(lyric.lines[0]?.content?.words[0]?.annotation)
+  assert.equal(extractBackgroundLines(lyric), lyric)
+})
+
+test('roman bracket timing extracts multiple backgrounds and restores word annotations on every part', () => {
+  const { lyric } = parseQrc({
+    original: '[1000,2000]A(1000,400)(0,100)B(1500,400)(1900,100)C(2000,400)(0,100)D(2500,400)(2900,100)',
+    romans: '[1000,2000]a (1000,400)( (1400,100)b (1500,400)) (1900,100)c (2000,400)（ (2400,100)d (2500,400)） (2900,100)',
+    translations: '[1000,2000]甲(乙)丙(丁)',
+  })
+  const original = structuredClone(lyric)
+  const result = extractBackgroundLines(lyric)
+  const lead = result.lines[0]!
+  assert.equal(getEnrichedLineContentText(lead.content), 'AC')
+  assert.equal(deriveEnrichedLineRomanViews(lead.content)[0]?.text, 'a  c')
+  assert.equal(lead.annotation?.romans.length ?? 0, 0)
+  assert.equal(lead.annotation?.translations[0]?.text, '甲丙')
+  assert.deepEqual(
+    lead.backgrounds.map((background) => ({
+      text: getEnrichedLineContentText(background.content),
+      roman: deriveEnrichedLineRomanViews(background.content)[0]?.text,
+      translation: background.annotation?.translations[0]?.text,
+      time: background.time,
+    })),
+    [
+      { text: 'B', roman: 'b', translation: '乙', time: { start: 1500, end: 1900 } },
+      { text: 'D', roman: 'd', translation: '丁', time: { start: 2500, end: 2900 } },
+    ],
+  )
+  assert.deepEqual(validateEnrichedLyric(result), [])
+  assert.deepEqual(lyric, original)
+  assert.equal(extractBackgroundLines(result), result)
+  assert.equal(extractBackgroundLines(lyric, { inLine: false }), lyric)
+})
+
+test('brackets already attached to word romanization can identify background words', () => {
+  const { lyric } = parseQrc({
+    original: '[1000,1200]A(1000,400)B(1400,400)C(1800,400)',
+    romans: '[1000,1200]a (1000,400)(b (1400,400)c)(1800,400)',
+  })
+  assert.equal(lyric.lines[0]?.annotation?.romans.length ?? 0, 0)
+  const original = structuredClone(lyric)
+  const result = extractBackgroundLines(lyric)
+  const lead = result.lines[0]!
+  const background = lead.backgrounds[0]!
+  assert.equal(getEnrichedLineContentText(lead.content), 'A')
+  assert.equal(getEnrichedLineContentText(background.content), 'BC')
+  assert.equal(deriveEnrichedLineRomanViews(background.content)[0]?.text, 'b c')
+  assert.deepEqual(background.time, { start: 1400, end: 2200 })
+  assert.deepEqual(validateEnrichedLyric(result), [])
+  assert.deepEqual(lyric, original)
+})
+
+test('background extraction consumes roman wrappers while retaining balanced parentheses inside the selected words', () => {
+  const { lyric } = parseQrc({
+    original: '[1000,1000]A(1000,200)(B(1200,400)C)(1600,400)',
+    romans: '[1000,1000]a (1000,200)b (1200,400)(c)(1600,400)',
+  })
+  const result = extractBackgroundLines(lyric)
+  assert.equal(deriveEnrichedLineRomanViews(result.lines[0]?.backgrounds[0]?.content)[0]?.text, 'b (c)')
+
+  const full = parseQrc({
+    original: '[0,1000]Lead(0,1000)\n[1000,1000]A(1000,500)B(1500,500)',
+    romans: '[0,1000]lead(0,1000)\n[1000,1000](a)(1000,500)(b)(1500,500)',
+  }).lyric
+  const backgrounds = extractBackgroundLines(full).lines[0]!.backgrounds
+  assert.deepEqual(
+    backgrounds.map((background) => deriveEnrichedLineRomanViews(background.content)[0]?.text),
+    ['a', 'b'],
+  )
+})
+
+test('fully bracketed timed romanization moves its original line to the preceding lead', () => {
+  const { lyric } = parseQrc({
+    original: '[0,1000]Lead(0,1000)\n[1000,1200](0,100)A(1100,400)B(1500,400)(1900,300)',
+    romans: '[0,1000]lead(0,1000)\n[1000,1200]((1000,100)a (1100,400)b(1500,400))(1900,300)',
+  })
+  const result = extractBackgroundLines(lyric)
+  const lead = result.lines[0]!
+  assert.equal(result.lines.length, 1)
+  assert.deepEqual(lead.time, { start: 0, end: 2200 })
+  assert.equal(getEnrichedLineContentText(lead.backgrounds[0]?.content), 'AB')
+  assert.equal(deriveEnrichedLineRomanViews(lead.backgrounds[0]?.content)[0]?.text, 'a b')
+  assert.equal(lead.backgrounds[0]?.annotation?.romans.length ?? 0, 0)
+  assert.deepEqual(validateEnrichedLyric(result), [])
+  assert.equal(extractBackgroundLines(lyric, { fullLine: false }), lyric)
+})
+
+test('background inference retains roman tracks with missing timing, ambiguous boundaries, or conflicting variants', () => {
+  for (const [original, romans] of [
+    ['[1000,1600]A(1000,400)B(1500,400)C(1900,400)', '[1000,1600]a(b c)'],
+    ['[1000,1600]A(1000,400)B(1500,400)C(1900,400)', '[1000,1600]a (1000,400)(b c)(1500,800)'],
+    ['[1000,1600]AB(1000,900)C(1900,400)', '[1000,1600]a(b(1000,900)c)(1900,400)'],
+    ['[1000,1600]A(1000,400)B(1500,400)C(1900,400)', '[1000,1600]a (1000,400)(b (1500,400)c(1900,400)'],
+    ['[1000,1600]A(1000,400)B(1500,400)C(1500,400)', '[1000,1600]a (1000,400)(b)(1500,400)'],
+  ]) {
+    const { lyric } = parseQrc({ original: original!, romans: romans! })
+    assert.equal(extractBackgroundLines(lyric), lyric)
+  }
+
+  const { lyric } = parseQrc({
+    original: '[1000,1600]A(1000,400)(0,100)B(1500,400)C(1900,400)(2300,300)',
+    romans: '[1000,1600]a (1000,400)((1400,100)b (1500,400)c(1900,400))(2300,300)',
+  })
+  const roman = lyric.lines[0]!.annotation!.romans[0]!
+  const tokens = roman.content!.tokens
+  tokens[1]!.extra.role = 'source-marker'
+  assert.equal(extractBackgroundLines(lyric), lyric)
+
+  delete tokens[1]!.extra.role
+  assert.notEqual(extractBackgroundLines(lyric), lyric)
+  const conflicting = structuredClone(roman)
+  conflicting.scheme = 'alternate'
+  conflicting.content!.tokens = [tokens[0]!, tokens[1]!, tokens[2]!, makeTextToken({ text: ') ', time: { start: 1900, end: 1900 } }), tokens[3]!]
+  lyric.lines[0]!.annotation!.romans.push(conflicting)
   assert.equal(extractBackgroundLines(lyric), lyric)
 })
