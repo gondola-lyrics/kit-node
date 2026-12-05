@@ -17,6 +17,7 @@ import {
   makeEnrichedLineAnnotation,
   makeEnrichedLineAnnotationRoman,
   makeEnrichedLineAnnotationRomanContentText,
+  makeEnrichedLineAnnotationRomanContentTokens,
   makeEnrichedLineAnnotationTranslation,
   makeEnrichedWordAnnotation,
   makeEnrichedWordAnnotationRoman,
@@ -843,6 +844,31 @@ const matchAnnotations = (index: TimeIndex, sources: AnnotationSource[], options
   return matched
 }
 
+const makeLineRoman = (source: AnnotationSource, language: string | undefined): EnrichedLineAnnotationRoman => {
+  const words = source.line.content?.words ?? []
+  const tokens: TextToken[] = []
+  for (const word of words) {
+    if (word.type === EnrichedWordType.SPACE && tokens.length) {
+      tokens.at(-1)!.text += word.text
+    } else if (word.text.trim()) {
+      tokens.push(makeTextToken({ text: tokens.length ? word.text : word.text.trimStart(), time: word.time }))
+    }
+  }
+  if (!tokens.some((token) => token.time)) {
+    return makeEnrichedLineAnnotationRoman({ content: makeEnrichedLineAnnotationRomanContentText(source.text), language })
+  }
+  const last = tokens.at(-1)
+  if (last) {
+    last.text = last.text.trimEnd()
+  }
+  // A failed word assignment must leave source timing available for later structural transforms.
+  return makeEnrichedLineAnnotationRoman({
+    language,
+    time: source.line.time,
+    content: makeEnrichedLineAnnotationRomanContentTokens(tokens),
+  })
+}
+
 const attachTracks = (
   lines: EnrichedLine[],
   sources: AnnotationSources,
@@ -869,10 +895,7 @@ const attachTracks = (
           : undefined
       if (!annotated) {
         const language = romanLanguage ? romanLanguage.language : source.line.languages[0]
-        const item =
-          kind === 'romans'
-            ? makeEnrichedLineAnnotationRoman({ content: makeEnrichedLineAnnotationRomanContentText(source.text), language })
-            : makeEnrichedLineAnnotationTranslation({ text: source.text, language })
+        const item = kind === 'romans' ? makeLineRoman(source, language) : makeEnrichedLineAnnotationTranslation({ text: source.text, language })
         const annotation = makeEnrichedLineAnnotation({
           ...line.annotation,
           [kind]: [...(line.annotation?.[kind] ?? []), item],

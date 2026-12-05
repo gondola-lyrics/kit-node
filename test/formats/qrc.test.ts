@@ -1,8 +1,9 @@
-import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { EnrichedLyricStatus, EnrichedWordType, getEnrichedLineContentText } from '@gondola-lyrics/model'
+import { EnrichedLyricStatus, EnrichedWordType, getEnrichedLineAnnotationRomanText, getEnrichedLineContentText } from '@gondola-lyrics/model'
 
 import { detectFormat, parseQrc } from '@root/parser'
+
+import assert from 'node:assert/strict'
 
 const samples = [
   {
@@ -140,4 +141,29 @@ test('QRC ruby coverage uses a corpus translation and its paired Latin text with
   assert.deepEqual(word.annotation?.rubies[0]?.tokens[0]?.time, word.time)
   assert.deepEqual(lyric.meta?.unknowns ?? [], [])
   assert.deepEqual(diagnostics, [])
+})
+
+test('QRC retains timed roman fragments when extra brackets prevent word attachment', () => {
+  const original = '[1000,1600]A(1000,400)(0,100)B(1500,400)C(1900,400)(2300,300)'
+  const romans = '[1000,1600]a (1000,400)( (1400,100)b (1500,400)c (1900,400)) (2300,300)'
+  for (const wordAnnotationFallback of [false, true]) {
+    const { lyric, diagnostics } = parseQrc({ original, romans }, { wordAnnotationFallback })
+    const line = lyric.lines[0]!
+    const roman = line.annotation?.romans[0]
+    assert.ok(roman)
+    assert.equal(getEnrichedLineContentText(line.content), 'ABC')
+    assert.equal(getEnrichedLineAnnotationRomanText(roman), 'a ( b c )')
+    assert.deepEqual(
+      roman.content?.tokens.map(({ text, time }) => ({ text, time })),
+      [
+        { text: 'a ', time: { start: 1000, end: 1400 } },
+        { text: '( ', time: { start: 1400, end: 1500 } },
+        { text: 'b ', time: { start: 1500, end: 1900 } },
+        { text: 'c ', time: { start: 1900, end: 2300 } },
+        { text: ')', time: { start: 2300, end: 2600 } },
+      ],
+    )
+    assert.ok(line.content?.words.every((word) => !word.annotation?.romans.length))
+    assert.deepEqual(diagnostics, [])
+  }
 })
