@@ -1,3 +1,10 @@
+## v0.8.1 (2026-12-05)
+
+### Fixes
+
+- **transform-background:** preserve romanization brackets during extraction ([4b4a4d9](https://github.com/gondola-lyrics/kit-node/commit/4b4a4d94d26cc87c1ffab2997a9e2e949de47bfc))
+- **utils:** preserve romanization timing when word matching fails ([fe9518c](https://github.com/gondola-lyrics/kit-node/commit/fe9518c49f2aa12842cd65d19ee3925710717f20))
+
 ## v0.8.0 (2026-12-01)
 
 ### Features
